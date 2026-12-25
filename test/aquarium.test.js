@@ -82,3 +82,53 @@ test('ぜんぶの さかなと 水草が SVG で かける', () => {
   PLANTS.forEach(p => assert.doesNotMatch(FishArt.drawPlant(p.id), /NaN|undefined/, p.id));
   assert.doesNotMatch(FishArt.drawTankBackground('1'), /NaN|undefined/);
 });
+
+const NEW = Aquarium.NEW_RULES_FROM;
+
+test('新しい抽選では、フロスを あとから足しても 朝の さかなは変わらない', () => {
+  for (let i = 0; i < 365; i++) {
+    const d = Aquarium.addDays(NEW, i);
+    const only = Aquarium.computeAquarium({ [d]: { brush: true } }, d).days[d].arrivals;
+    const both = Aquarium.computeAquarium({ [d]: { brush: true, floss: true } }, d).days[d];
+    assert.deepStrictEqual(both.arrivals[0], only[0]);
+    assert.strictEqual(only[0].id, Aquarium.predictFish(d).species.id);
+    assert.strictEqual(both.plant.id, Aquarium.computeAquarium({ [d]: { floss: true } }, d).days[d].plant.id);
+  }
+});
+
+test('前の抽選の日は、これまでの すいそうの さかなが そのまま（固定値）', () => {
+  const data = days('2026-12-01', 6, i => ({ brush: true, floss: i % 2 === 0 }));
+  const ids = Aquarium.computeAquarium(data, '2026-12-25').currentMonth.creatures.map(c => c.id);
+  assert.deepStrictEqual(ids, ['ram', 'apisto', 'platy', 'cory', 'bristlenose', 'ram']);
+});
+
+test('おなじ種類が来るほど そだつ', () => {
+  assert.deepStrictEqual([1, 2, 3, 6, 11, 12, 99].map(n => Aquarium.stageOf(n).level), [1, 1, 2, 3, 3, 4, 4]);
+  assert.strictEqual(Aquarium.stageOf(12).remaining, 0);
+});
+
+test('たからばこ：さいしょは プレゼント、4マス、そのあと 10マスごと', () => {
+  const at = n => Aquarium.computeTreasure(days(NEW, n, () => ({ brush: true, floss: true })), '2027-12-31');
+  assert.strictEqual(Aquarium.computeTreasure({}, NEW).available, 0);
+  assert.strictEqual(Aquarium.computeTreasure({ '2026-10-01': { brush: true } }, NEW).available, 1);
+  assert.deepStrictEqual([1, 2, 6, 7].map(n => at(n).available), [1, 2, 2, 3]);
+  assert.deepStrictEqual([at(1).progress, at(1).goal, at(3).progress, at(3).goal], [2, 4, 2, 10]);
+});
+
+test('たからものは えらんだ分だけ へり、おなじものは 2どと出ない', () => {
+  const data = days(NEW, 200, () => ({ brush: true, floss: true }));
+  const got = [];
+  for (;;) {
+    const t = Aquarium.computeTreasure(data, '2027-12-31');
+    if (!t.available) { assert.ok(t.finished); break; }
+    assert.ok(t.choices.every(c => !got.includes(c.id)));
+    got.push(t.choices[0].id);
+    data[NEW].picks = got.slice();
+  }
+  assert.strictEqual(got.length, 16);
+});
+
+test('たからものの絵が ぜんぶ ある', () => {
+  const { TREASURES, drawOrnament } = require('../treasures.js');
+  TREASURES.filter(t => t.type === 'ornament').forEach(t => assert.ok(drawOrnament(t.id).length > 150, t.id));
+});

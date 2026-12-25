@@ -137,8 +137,7 @@
     #aqTotal { color: #e07b00; font-size: 1.05em; }
     #dayLog { background: #fffaf0; border-color: #ffd36b; box-shadow: 0 4px 0 #ffe9a8; }
     #dayLog .aq-title { font-size: 0.9em; color: #a07a2c; margin-bottom: 0.3em; }
-    #dayLogBody p, #arrivalPopup p { margin: 0.15em 0; font-size: 0.95em; }
-    #pastSection h2 { margin-top: 0.4em; }
+    #dayLogBody p { margin: 0.15em 0; font-size: 0.95em; }
     .past-card { margin-bottom: 0.8em; }
     .past-head { font-size: 0.85em; color: #2f8fb3; margin-bottom: 0.25em; }
     .zukan { margin-bottom: 1em; background: #fffdf7; border: 2px solid #f3e6c4; border-radius: 16px; padding: 0.6em 0.8em; }
@@ -152,7 +151,6 @@
     .zukan-cell.owned { background: #e3f4f8; color: #2f6f8a; cursor: pointer; }
     .zukan-art { width: 4.6em; line-height: 0; font-size: 1em; }
     .zukan-art svg { width: 100%; height: auto; }
-    .zukan-cell:not(.owned) .zukan-art { font-size: 1.4em; width: auto; line-height: 1.6; }
     .zukan-name { font-size: 0.62em; line-height: 1.3; }
     #zukanDetail {
       margin: 0.6em 0; padding: 0.8em; border-radius: 14px; background: linear-gradient(180deg, #d9f1f6, #f2fbff);
@@ -166,19 +164,81 @@
     #zukanDetail dt { color: #999; }
     #zukanDetail dd { margin: 0; color: #444; }
     .detail-note { font-size: 0.9em; color: #556; margin: 0.4em 0 0; }
-    .popup-art { display: flex; justify-content: center; align-items: center; gap: 0.6em; margin-bottom: 0.2em; }
-    .popup-art span { display: block; line-height: 0; }
-    .popup-art svg { width: 100%; height: auto; }
     #parentArea { margin-top: 1.6em; color: #999; font-size: 0.9em; }
     #parentArea summary { cursor: pointer; }
     #parentArea p { font-size: 0.85em; line-height: 1.5; }
-    #arrivalPopup {
-      position: fixed; left: 50%; bottom: 1em; transform: translate(-50%, calc(100% + 2em)); visibility: hidden; width: calc(100% - 2em); max-width: 440px;
-      box-sizing: border-box; z-index: 20; margin: 0; transition: transform 0.3s, visibility 0.3s; cursor: pointer;
-      background: #fffaf0; border-color: #ffd36b; box-shadow: 0 8px 24px #0003;
+    /* ---- あそび（たまご・たからばこ・えさ） ---- */
+    #funCard { background: #fff7fb; border-color: #ffc2d8; box-shadow: 0 4px 0 #ffe0ec; }
+    #eggTeaser { display: flex; align-items: center; gap: 1em; }
+    .teaser-art { position: relative; width: 84px; flex: none; line-height: 0; }
+    .teaser-shadow { position: absolute; left: 14%; right: 14%; top: 36%; filter: brightness(0); opacity: 0.55; }
+    #eggTeaser.ready .teaser-art { animation: wobble 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+    @keyframes wobble { 0%, 60%, 100% { transform: rotate(0); } 70%, 90% { transform: rotate(-7deg); } 80% { transform: rotate(7deg); } }
+    .teaser-text { display: flex; flex-direction: column; color: #a0527a; }
+    .teaser-text strong { font-size: 1.1em; color: #e0588c; }
+    .teaser-sub { font-size: 0.8em; color: #a88; }
+    #treasureMap { margin-top: 0.6em; padding-top: 0.6em; border-top: 2px dotted #ffc2d8; color: #a07a2c; }
+    #treasureMap p { margin: 0.2em 0; }
+    .map-dots { display: flex; gap: 3px; align-items: center; }
+    .map-dots span { flex: 1; max-width: 30px; aspect-ratio: 1; border-radius: 50%; background: #f6e8d0; display: flex; align-items: center; justify-content: center; font-size: 0.8em; }
+    .map-dots .on { background: #ffd36b; }
+    .map-dots .goal { background: none; font-size: 1.4em; }
+    #soundToggle { border: none; background: none; font-size: 1.3em; min-width: 44px; min-height: 44px; cursor: pointer; }
+    #makeover { margin-top: 0.5em; }
+    #makeover summary { cursor: pointer; color: #2f8fb3; padding: 0.4em 0; }
+    #makeoverList, .chest-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5em; }
+    .chest-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.4em; padding: 0.6em 0.3em; cursor: pointer;
+      border: 3px solid #e3e3e3; border-radius: 16px; background: #fff; font-family: inherit; font-size: 0.85em; color: #666;
     }
-    #arrivalPopup.open { transform: translate(-50%, 0); visibility: visible; }
-    @media (prefers-reduced-motion: reduce) { .tank .swim, .tank .bubble { animation: none; } }
+    .chest-item.on { border-color: #34c759; background: #e3fbf0; }
+    .treasure-art { display: block; width: 72px; height: 72px; line-height: 0; }
+    .stage-box > .treasure-art { width: 130px; height: 130px; margin: 0 auto; }
+    .scene-chip { position: relative; border-radius: 12px; overflow: hidden; background-color: #2e93a8; }
+    .scene { position: absolute; inset: 0; }
+    .scene-night { background-image: radial-gradient(circle, #fff 1.5px, transparent 2px), radial-gradient(circle, #ffe9a0 1.5px, transparent 2px), linear-gradient(#0b1245dd, #1d2a6e99); background-size: 47px 53px, 71px 61px, auto; }
+    .scene-sunset { background-image: linear-gradient(#ff7a4acc, #ffb35a99 45%, #a03a7a66); }
+    .scene-sakura { background-image: radial-gradient(ellipse 5px 3px, #ffd1e3 95%, transparent), radial-gradient(ellipse 4px 3px, #ff9fc4 95%, transparent), linear-gradient(#ffc2dbaa, #ff8fbb33); background-size: 43px 49px, 67px 57px, auto; }
+    .scene-snow { background-image: radial-gradient(circle, #fff 2.5px, transparent 3px), radial-gradient(circle, #ffffffcc 1.5px, transparent 2px), linear-gradient(#dcefffaa, #9cc8ee55 70%, #fff); background-size: 53px 47px, 31px 37px, auto; }
+    .tank .ornament { position: absolute; bottom: 5%; transform: translateX(-50%); line-height: 0; }
+    .tank.crowded:not(.mini) { height: 340px; }
+    .shiny svg { filter: sepia(1) saturate(4.5) hue-rotate(2deg) brightness(1.15) drop-shadow(0 0 3px #ffe766); }
+    .tank .creature { transition: left 1.1s ease-in-out, top 1.1s ease-in-out; }
+    .tank .chasing .swim { animation: none; }
+    .tank .face-right .swim { transform: scaleX(-1); }
+    .tank .poked { animation: poked 0.7s ease-out; }
+    @keyframes poked { 40% { transform: translate(-50%, -110%) rotate(180deg) scale(1.3); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+    .food, .float-mark { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-size: 20px; }
+    .food { animation: sink 1.2s ease-out; }
+    @keyframes sink { from { transform: translate(-50%, -260%); } }
+    .float-mark { animation: rise 1.2s ease-out forwards; }
+    @keyframes rise { to { transform: translate(-50%, -220%); opacity: 0; } }
+    .zukan-cell:not(.owned) .zukan-art { filter: brightness(0); opacity: 0.22; }
+    .zukan-stars { font-size: 0.65em; color: #e8a500; letter-spacing: 0.05em; }
+    #pastSection { margin-bottom: 1em; }
+    #pastSection > summary { cursor: pointer; color: #888; font-size: 1.05em; padding: 0.4em 0; }
+    #stage { display: none; position: fixed; inset: 0; z-index: 30; background: #17536ef5; overflow: auto; padding: 1em; box-sizing: border-box; }
+    #stage.open { display: flex; }
+    .stage-box { position: relative; margin: auto; width: 100%; max-width: 380px; box-sizing: border-box; background: #fffdfb; border-radius: 28px; padding: 1.4em 1.2em; text-align: center; color: #555; }
+    .stage-box p { margin: 0.4em 0; line-height: 1.5; }
+    .stage-box .stage-title { font-size: 1.35em; color: #e0588c; }
+    .stage-egg { border: none; background: none; width: 180px; padding: 0; cursor: pointer; line-height: 0; touch-action: manipulation; animation: wobble 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+    .stage-egg.shake { animation: shake 0.35s; }
+    @keyframes shake { 20%, 60% { transform: rotate(-12deg) scale(1.06); } 40%, 80% { transform: rotate(12deg) scale(1.06); } }
+    .stage-fish { width: 230px; margin: 0 auto; line-height: 0; animation: pop 0.6s cubic-bezier(.2, 1.6, .4, 1); }
+    @keyframes pop { from { transform: scale(0); } }
+    .stage-box .stage-name { font-size: 1.3em; color: #2f6f8a; }
+    .stage-grow { color: #e07b00; }
+    .stage-hint { font-size: 0.92em; color: #777; }
+    .stage-plant { width: 90px; margin: 0 auto; line-height: 0; }
+    .stage-tomorrow { background: #fff0f6; border-radius: 18px; padding: 0.6em; margin: 0.8em 0; }
+    .stage-tomorrow .teaser-art { margin: 0 auto; }
+    .stage-btn { display: block; width: 100%; min-height: 48px; margin-top: 0.8em; border: none; border-radius: 18px; background: #ff7aa8; color: #fff; font-family: inherit; font-size: 1.1em; cursor: pointer; }
+    .stage-btn.sub { background: #eee; color: #777; }
+    .chest-btn { margin: 0; background: #f2a51e; animation: wobble 2.4s ease-in-out infinite; }
+    .spark { position: absolute; left: 50%; top: 40%; font-size: 1.4em; pointer-events: none; animation: spark 1s ease-out forwards; }
+    @keyframes spark { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
     @media (max-width: 600px) {
       #app { max-width: 100vw; border-radius: 0; padding: 1.4em 0.6em 1.4em 0.6em; }
       h1 { font-size: 1.3em; }
@@ -195,18 +255,9 @@
     </div>
     <div id="todayLink"><button id="gotoToday">きょうに もどる</button></div>
     <div id="warning"></div>
-    <div id="aquarium" class="aq-card">
-      <div class="aq-head"><span id="tankTitle"></span><span id="tankCount"></span></div>
-      <div id="tank" class="tank"></div>
-      <div id="tankCaption"></div>
-      <div id="aqStats">
-        <div id="aqTotal"></div>
-        <div id="aqNext"></div>
-      </div>
-    </div>
-    <div id="streaks">
-      <span class="streak-badge" id="streakBrush"></span>
-      <span class="streak-badge" id="streakFloss"></span>
+    <div id="funCard" class="aq-card">
+      <div id="eggTeaser"></div>
+      <div id="treasureMap"></div>
     </div>
     <div id="slots">
       <button class="slot-btn" data-slot="brush">
@@ -221,6 +272,20 @@
       </button>
     </div>
     <div id="complete"></div>
+    <div id="aquarium" class="aq-card">
+      <div class="aq-head"><span id="tankTitle"></span><span><span id="tankCount"></span><button id="soundToggle" type="button"></button></span></div>
+      <div id="tank" class="tank"></div>
+      <div id="tankCaption"></div>
+      <details id="makeover"><summary>🎨 もようがえ（おきものは 3つまで）</summary><div id="makeoverList"></div></details>
+      <div id="aqStats">
+        <div id="aqTotal"></div>
+        <div id="aqNext"></div>
+      </div>
+    </div>
+    <div id="streaks">
+      <span class="streak-badge" id="streakBrush"></span>
+      <span class="streak-badge" id="streakFloss"></span>
+    </div>
     <div id="dayLog" class="aq-card" aria-live="polite">
       <div class="aq-title">🫧 この日の すいそう</div>
       <div id="dayLogBody"></div>
@@ -230,15 +295,15 @@
       <input type="text" id="memoInput" maxlength="30" placeholder="れい：あたらしいハブラシにした！">
       <div id="memoCount">0/30</div>
     </div>
-    <details class="zukan">
-      <summary>📖 さかな ずかん <span id="zukanCount"></span></summary>
+    <details class="zukan" id="zukan">
+      <summary>📖 さかな ずかん <span id="zukanCount"></span> <span id="zukanShiny"></span></summary>
       <div id="zukanDetail" style="display:none"></div>
       <div id="zukanList"></div>
     </details>
-    <div id="pastSection">
-      <h2>🗂️ これまでの すいそう</h2>
+    <details id="pastSection">
+      <summary>🗂️ これまでの すいそう</summary>
       <div id="pastTanks"></div>
-    </div>
+    </details>
     <h2>さいきんの きろく</h2>
     <ul id="history"></ul>
     <details id="parentArea">
@@ -260,10 +325,12 @@
       <button class="modal-btn" id="modalCancel">キャンセル</button>
     </div>
   </div>
-  <div id="arrivalPopup" class="aq-card" role="status"></div>
+  <div id="stage" role="dialog" aria-modal="true" aria-label="ごほうび"></div>
   <script src="species.js"></script>
   <script src="fishart.js"></script>
+  <script src="treasures.js"></script>
   <script src="aquarium.js"></script>
+  <script src="play.js"></script>
   <script src="main.js"></script>
 </body>
 </html>
