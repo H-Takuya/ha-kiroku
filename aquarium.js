@@ -6,7 +6,11 @@
 (function (root) {
   'use strict';
 
-  const { SPECIES, PLANTS } = typeof module !== 'undefined' && module.exports ? require('./species.js') : root.Species;
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const { SPECIES: FRESH_SPECIES, PLANTS } = isNode ? require('./species.js') : root.Species;
+  const { SEA_FROM, SEA_SPECIES, CORALS } = isNode ? require('./species-sea.js') : root.SeaSpecies;
+  const SPECIES = FRESH_SPECIES.concat(SEA_SPECIES);
+  const waterOfSpecies = sp => sp.water || 'fresh'; // 'fresh'（かわ・みずうみ）か 'sea'（うみ）
   const { TREASURES } = typeof module !== 'undefined' && module.exports ? require('./treasures.js') : root.Treasures;
   const byId = Object.fromEntries(SPECIES.map(sp => [sp.id, sp]));
 
@@ -21,7 +25,7 @@
   const WEIGHTS_COMPLETE = { common: 50, rare: 35, superRare: 15 };
   const WEIGHTS_BRUSH_ONLY = { common: 65, rare: 28, superRare: 7 };
 
-  // 両方の れんぞく日数が とどくと 来る、とくべつな おきゃくさん（7・14・30・100日）
+  // 両方の れんぞく日数が とどくと 来る、とくべつな おきゃくさん（7・14・21・30・60・100日）
   const MILESTONES = SPECIES.filter(sp => sp.tier === 'milestone').sort((x, y) => x.streak - y.streak);
 
   const ALL_CREATURES = SPECIES;
@@ -31,6 +35,7 @@
   const NEW_RULES_FROM = '2026-12-26';
   const WEIGHTS_BONUS = { common: 30, rare: 45, superRare: 25 }; // 両方できた日の おまけの たまご
   const BONUS_RATE = 0.4;
+  const SEA_RATE = 0.6; // うみが ひらいてからは、この わりあいで うみの たまごが来る
   const SHINY_RATE = 1 / 15;
 
   // おなじ種類が また来ると そだつ（count: これまでに来た数）
@@ -122,7 +127,13 @@
     return new Date(y, m, 0).getDate();
   }
 
-  function pickFish(weights, rand, date) {
+  // その日の たまごと フロスが どちらの すいそうに はいるか。うみが ひらく日は かならず うみ
+  function waterOf(date) {
+    if (date < SEA_FROM) return 'fresh';
+    return date === SEA_FROM || seededRandom(`${date}:water`)() < SEA_RATE ? 'sea' : 'fresh';
+  }
+
+  function pickFish(weights, rand, date, water = 'fresh') {
     const tiers = Object.keys(weights);
     const total = tiers.reduce((n, t) => n + weights[t], 0);
     let r = rand() * total;
@@ -132,7 +143,7 @@
       if (r < 0) { tier = t; break; }
     }
     // since（追加日）のある種類は その日より前の抽選に入れない。種類を足しても これまでの すいそうが変わらないように
-    const list = FISH[tier].filter(sp => !sp.since || sp.since <= date);
+    const list = FISH[tier].filter(sp => waterOfSpecies(sp) === water && (!sp.since || sp.since <= date));
     return { tier, species: list[Math.floor(rand() * list.length)] };
   }
 
@@ -154,7 +165,12 @@
   // その日の たまごから出る さかな（新しい抽選の日だけ わかる）。「あしたの たまご」の かげに使う
   function predictFish(date) {
     if (date < NEW_RULES_FROM) return null;
-    return pickFish(WEIGHTS_BRUSH_ONLY, seededRandom(`${date}:fish`), date);
+    const water = waterOf(date);
+    return { water, ...pickFish(WEIGHTS_BRUSH_ONLY, seededRandom(`${date}:fish`), date, water) };
+  }
+
+  function plantText(plant) {
+    return plant.water === 'sea' ? `🌊 ${plant.name}を うみに おいたよ！` : `🌿 ${plant.name}を うえたよ！`;
   }
 
   function isRecordDay(day) {
@@ -203,7 +219,7 @@
         const place = placement(newRules ? seededRandom(`${date}:${extra.slot}:place`) : rand, species);
         const stage = stageOf(before + 1);
         const creature = {
-          id: species.id, name: species.name, tier: extra.tier, slot: extra.slot, date, place, shiny, isNew,
+          id: species.id, name: species.name, water: waterOfSpecies(species), tier: extra.tier, slot: extra.slot, date, place, shiny, isNew,
           stage, grew: before > 0 && stage.level > stageOf(before).level,
         };
         month.creatures.push(creature);
@@ -224,19 +240,23 @@
       if (newRules && complete) {
         const bonusRand = seededRandom(`${date}:bonus`);
         if (bonusRand() < BONUS_RATE) {
-          const { tier, species } = pickFish(WEIGHTS_BONUS, bonusRand, date);
+          const { tier, species } = pickFish(WEIGHTS_BONUS, bonusRand, date,
+            // おまけは もう片方の すいそうへ。両方が すこしずつ にぎやかになる
+            date >= SEA_FROM && waterOf(date) === 'fresh' ? 'sea' : 'fresh');
           addCreature(species, { tier, slot: 'bonus', text: mark => `🎁 りょうほう できた おまけ！ ${species.name}も きたよ！${mark}` });
         }
       }
       if (day.floss) {
         const plantRand = newRules ? seededRandom(`${date}:plant`) : rand;
-        const plant = PLANTS[Math.floor(plantRand() * PLANTS.length)];
+        const water = waterOf(date);
+        const list = water === 'sea' ? CORALS : PLANTS;
+        const plant = list[Math.floor(plantRand() * list.length)];
         plantedToday = plant;
-        month.decos.push({ id: plant.id, name: plant.name, size: plant.size, date, x: 4 + plantRand() * 92 });
+        month.decos.push({ id: plant.id, name: plant.name, size: plant.size, water, date, x: 4 + plantRand() * 92 });
         state.totalDecos++;
-        lines.push(`🌿 ${plant.name}を うえたよ！`);
+        lines.push(plantText(plant));
       }
-      const milestone = complete && MILESTONES.find(m => m.streak === state.completeStreak);
+      const milestone = complete && MILESTONES.find(m => m.streak === state.completeStreak && (!m.since || m.since <= date));
       if (milestone) {
         addCreature(milestone, { tier: 'milestone', slot: 'milestone', text: mark => `🎉 ${milestone.streak}にち れんぞく！ とくべつな おきゃくさん ${milestone.name}が きたよ！${mark}` });
       }
@@ -266,7 +286,7 @@
     return state;
   }
 
-  const Aquarium = { FISH, PLANTS, MILESTONES, ALL_CREATURES, byId, NEW_RULES_FROM, STAGES, stageOf, seededRandom, addDays, predictFish, computeTreasure, computeAquarium };
+  const Aquarium = { FISH, PLANTS, MILESTONES, ALL_CREATURES, byId, NEW_RULES_FROM, SEA_FROM, CORALS, waterOf, waterOfSpecies, plantText, STAGES, stageOf, seededRandom, addDays, predictFish, computeTreasure, computeAquarium };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Aquarium;
   else root.Aquarium = Aquarium;

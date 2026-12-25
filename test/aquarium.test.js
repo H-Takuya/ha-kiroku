@@ -63,24 +63,27 @@ test('両方できる方が めずらしい いきものが 多く来る', () =>
   assert.ok(count(() => ({ brush: true, floss: true })) > count(() => ({ brush: true })));
 });
 
-test('ずかんは 淡水の 34種で、id と 名前が かさならない', () => {
-  const { SPECIES } = require('../species.js');
-  assert.strictEqual(SPECIES.length, 34);
-  assert.strictEqual(new Set(SPECIES.map(s => s.id)).size, 34);
-  assert.strictEqual(new Set(SPECIES.map(s => s.name)).size, 34);
-  assert.deepStrictEqual(Aquarium.MILESTONES.map(s => s.streak), [7, 14, 30, 100]);
+test('ずかんは 淡水34種と 海水20種で、id と 名前が かさならない', () => {
+  const SPECIES = Aquarium.ALL_CREATURES;
+  assert.strictEqual(SPECIES.length, 54);
+  assert.strictEqual(SPECIES.filter(s => s.water === 'sea').length, 20);
+  assert.strictEqual(new Set(SPECIES.map(s => s.id)).size, 54);
+  assert.strictEqual(new Set(SPECIES.map(s => s.name)).size, 54);
+  assert.deepStrictEqual(Aquarium.MILESTONES.map(s => s.streak), [7, 14, 21, 30, 60, 100]);
 });
 
 test('ぜんぶの さかなと 水草が SVG で かける', () => {
   const FishArt = require('../fishart.js');
-  const { SPECIES, PLANTS } = require('../species.js');
+  const SPECIES = Aquarium.ALL_CREATURES;
+  const PLANTS = Aquarium.PLANTS.concat(Aquarium.CORALS);
   SPECIES.forEach(sp => {
     const svg = FishArt.drawFish(sp, '7');
     assert.match(svg, /^<svg[\s\S]*<\/svg>$/, sp.id);
     assert.doesNotMatch(svg, /NaN|undefined/, sp.id);
   });
   PLANTS.forEach(p => assert.doesNotMatch(FishArt.drawPlant(p.id), /NaN|undefined/, p.id));
-  assert.doesNotMatch(FishArt.drawTankBackground('1'), /NaN|undefined/);
+  PLANTS.forEach(p => assert.ok(FishArt.drawPlant(p.id).length > 200, p.id));
+  ['fresh', 'sea'].forEach(w => assert.doesNotMatch(FishArt.drawTankBackground('1', w), /NaN|undefined/));
 });
 
 const NEW = Aquarium.NEW_RULES_FROM;
@@ -131,4 +134,28 @@ test('たからものは えらんだ分だけ へり、おなじものは 2ど�
 test('たからものの絵が ぜんぶ ある', () => {
   const { TREASURES, drawOrnament } = require('../treasures.js');
   TREASURES.filter(t => t.type === 'ornament').forEach(t => assert.ok(drawOrnament(t.id).length > 150, t.id));
+});
+
+test('うみが ひらく日より前は 淡水だけ、ひらく日は かならず うみ', () => {
+  const SEA = Aquarium.SEA_FROM;
+  const both = () => ({ brush: true, floss: true });
+  const before = Aquarium.computeAquarium(days(Aquarium.addDays(SEA, -60), 60, both), SEA);
+  const all = Object.values(before.months).flatMap(m => m.creatures.concat(m.decos));
+  assert.ok(all.every(c => c.water === 'fresh'));
+  const first = Aquarium.computeAquarium({ [SEA]: both() }, SEA);
+  assert.strictEqual(first.days[SEA].arrivals[0].water, 'sea');
+  assert.strictEqual(first.days[SEA].plant.water, 'sea');
+});
+
+test('うみが ひらく前の日の「あしたの たまご」は 公開ずみの 影のまま（固定値）', () => {
+  assert.strictEqual(Aquarium.predictFish('2026-12-26').species.id, 'molly');
+});
+
+test('1年つづけると うみの さかなは ぜんぶ来て、淡水も 来つづける', () => {
+  const aq = Aquarium.computeAquarium(days(Aquarium.SEA_FROM, 365, () => ({ brush: true, floss: true })), '2027-12-31');
+  const missing = Aquarium.ALL_CREATURES.filter(s => s.water === 'sea' && !aq.discovered[s.id]).map(s => s.id);
+  assert.deepStrictEqual(missing, []);
+  const list = Object.values(aq.months).flatMap(m => m.creatures);
+  const sea = list.filter(c => c.water === 'sea').length / list.length;
+  assert.ok(sea > 0.45 && sea < 0.7, String(sea));
 });

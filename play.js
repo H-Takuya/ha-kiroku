@@ -11,8 +11,11 @@
   function loadPrefs() {
     let p = null;
     try { p = JSON.parse(localStorage.getItem(PREFS_KEY)); } catch (e) { /* こわれていたら 初期値 */ }
-    return { shown: Array.isArray(p && p.shown) ? p.shown : [], scene: (p && p.scene) || '', mute: !!(p && p.mute) };
+    const layout = v => ({ shown: Array.isArray(v && v.shown) ? v.shown : [], scene: (v && v.scene) || '' });
+    return { ...layout(p), sea: layout(p && p.sea), mute: !!(p && p.mute) };
   }
+  // もようがえは すいそうごと（淡水は いちばん上、海水は sea の中）
+  const layoutOf = (p, water) => (water === 'sea' ? p.sea : p);
   function savePrefs(p) { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); }
 
   // ---- 効果音（音源ファイルなし） ----
@@ -104,7 +107,7 @@
 
   function showEgg(creature, done) {
     const box = panel();
-    const title = el('p', 'stage-title', creature.slot === 'bonus' ? '🎁 おまけの たまご！' : creature.slot === 'milestone' ? '🎉 れんぞく ごほうび！' : 'たまごが とどいたよ！');
+    const title = el('p', 'stage-title', creature.slot === 'bonus' ? '🎁 おまけの たまご！' : creature.slot === 'milestone' ? '🎉 れんぞく ごほうび！' : creature.water === 'sea' ? '🌊 うみの たまごが とどいたよ！' : 'たまごが とどいたよ！');
     const egg = button('', null, 'stage-egg');
     egg.setAttribute('aria-label', 'たまごを わる');
     egg.innerHTML = eggSvg(creature.tier, 0);
@@ -147,7 +150,7 @@
       shadow.innerHTML = fishSvg(p.species.id);
       wrap.appendChild(shadow);
     }
-    return { wrap, hint: p ? { common: 'だれの かげかな？', rare: 'めずらしい たまごだ！', superRare: 'きんいろの たまごだ！！' }[p.tier] : 'なにが でるかな？' };
+    return { wrap, hint: p ? (p.water === 'sea' ? '🌊 うみの たまご！ ' : '') + { common: 'だれの かげかな？', rare: 'めずらしい たまごだ！', superRare: 'きんいろの たまごだ！！' }[p.tier] : 'なにが でるかな？' };
   }
 
   // 記録したあとの ながれ：たまご（0こ以上）→ まとめ
@@ -161,7 +164,7 @@
       if (plant) {
         const art = el('div', 'stage-plant');
         art.innerHTML = plantSvg(plant.id);
-        box.append(art, el('p', null, `🌿 ${plant.name}を うえたよ！`));
+        box.append(art, el('p', null, Aquarium.plantText(plant)));
         if (isToday) box.appendChild(el('p', null, '🍤 すいそうを タッチすると えさを あげられるよ！'));
       }
       if (isToday && brushed) {
@@ -228,10 +231,11 @@
 
   function placeTreasure(t, on) {
     const p = loadPrefs();
-    if (t.type === 'scene') p.scene = on ? t.id : '';
+    const lay = layoutOf(p, tankWater);
+    if (t.type === 'scene') lay.scene = on ? t.id : '';
     else {
-      p.shown = p.shown.filter(id => id !== t.id);
-      if (on) p.shown = p.shown.concat(t.id).slice(-MAX_ORNAMENTS);
+      lay.shown = lay.shown.filter(id => id !== t.id);
+      if (on) lay.shown = lay.shown.concat(t.id).slice(-MAX_ORNAMENTS);
     }
     savePrefs(p);
   }
@@ -240,6 +244,7 @@
   function renderPlay(data, aq, today) {
     const treasure = Aquarium.computeTreasure(data, today);
     const prefs = loadPrefs();
+    const layout = layoutOf(prefs, tankWater);
     const brushed = !!(data[today] && data[today].brush);
 
     const t = eggTeaser(brushed ? Aquarium.addDays(today, 1) : today);
@@ -269,7 +274,7 @@
     const list = document.getElementById('makeoverList');
     list.replaceChildren(...treasure.owned.map(id => {
       const item = Treasures.TREASURES.find(x => x.id === id);
-      const on = item.type === 'scene' ? prefs.scene === id : prefs.shown.includes(id);
+      const on = item.type === 'scene' ? layout.scene === id : layout.shown.includes(id);
       const b = button('', () => { placeTreasure(item, !on); play('tap'); render(); }, 'chest-item' + (on ? ' on' : ''));
       b.setAttribute('aria-pressed', on);
       b.append(treasureArt(item), el('span', null, item.name));
@@ -283,8 +288,8 @@
   }
 
   // すいそうの中に いれる けしきと おきものの HTML
-  function decorHtml(owned) {
-    const prefs = loadPrefs();
+  function decorHtml(owned, water) {
+    const prefs = layoutOf(loadPrefs(), water);
     const scene = owned.includes(prefs.scene) ? `<div class="scene scene-${prefs.scene}"></div>` : '';
     const spots = [20, 52, 82];
     return scene + prefs.shown.filter(id => owned.includes(id)).slice(0, MAX_ORNAMENTS).map((id, i) => {
