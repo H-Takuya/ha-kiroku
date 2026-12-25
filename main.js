@@ -159,16 +159,24 @@ function plantSvg(id) {
 
 const ZONE_LABEL = { top: 'みずの うえの ほう', mid: 'まんなか', bottom: 'そこの ほう' };
 
+let tankWater = null; // 表示中の すいそう（'fresh' / 'sea'）。最初は いちばん新しい いきものが いる方
+const WATER_LABEL = { fresh: '🌿 かわの すいそう', sea: '🌊 うみの すいそう' };
+const inWater = (month, water) => ({
+  creatures: month.creatures.filter(c => c.water === water),
+  decos: month.decos.filter(d => d.water === water),
+});
+
 // すいそうを 1つ えがく。mini は「これまでの すいそう」用の小さい版（うごかない・タップできない）
-function renderTank(container, month, mini, owned = []) {
+function renderTank(container, wholeMonth, water, mini, owned = []) {
+  const month = inWater(wholeMonth, water);
   container.classList.add('tank');
   container.classList.toggle('mini', mini);
   container.classList.toggle('crowded', month.creatures.length > 24);
-  let html = FishArt.drawTankBackground(String(++svgUid));
+  let html = FishArt.drawTankBackground(String(++svgUid), water);
   if (!mini) {
     for (let i = 0; i < 6; i++) html += `<span class="bubble" style="left:${10 + i * 16}%;animation-delay:${-i * 1.3}s"></span>`;
   }
-  if (!mini) html += Play.decorHtml(owned);
+  if (!mini) html += Play.decorHtml(owned, water);
   // 水草は 大きいものを うしろに
   month.decos.slice().sort((x, y) => y.size - x.size).forEach(d => {
     html += `<span class="deco" style="left:${d.x}%;width:${d.size}em">${plantSvg(d.id)}</span>`;
@@ -180,7 +188,9 @@ function renderTank(container, month, mini, owned = []) {
       + `<span class="swim" style="${swim}">${fishSvg(c.id)}</span></span>`;
   });
   if (!month.creatures.length && !month.decos.length && !mini) {
-    html += '<div class="tank-empty">はみがきを すると さかなが くるよ！</div>';
+    const [, m, d] = Aquarium.SEA_FROM.split('-').map(Number);
+    const closed = water === 'sea' && todayStr(0) < Aquarium.SEA_FROM;
+    html += `<div class="tank-empty">${closed ? `${m}がつ${d}にちに うみが ひらくよ！` : 'はみがきを すると さかなが くるよ！'}</div>`;
   }
   container.innerHTML = html;
   if (!mini) {
@@ -220,11 +230,18 @@ function renderAquarium(data, today) {
   const aq = Aquarium.computeAquarium(data, today);
   const cur = aq.currentMonth;
 
+  if (!tankWater) tankWater = cur.creatures.length ? cur.creatures[cur.creatures.length - 1].water : 'fresh';
+  const shown = inWater(cur, tankWater);
+  document.querySelectorAll('.tank-tab').forEach(tab => {
+    const water = tab.dataset.water;
+    tab.textContent = `${WATER_LABEL[water]} ${inWater(cur, water).creatures.length}`;
+    tab.setAttribute('aria-pressed', water === tankWater);
+  });
   document.getElementById('tankTitle').textContent = `🐠 ${monthLabel(cur.key)}の すいそう`;
-  document.getElementById('tankCount').textContent = `いきもの ${cur.creatures.length}ひき`;
-  renderTank(document.getElementById('tank'), cur, false, Aquarium.computeTreasure(data, today).owned);
+  document.getElementById('tankCount').textContent = `いきもの ${shown.creatures.length}ひき`;
+  renderTank(document.getElementById('tank'), cur, tankWater, false, Aquarium.computeTreasure(data, today).owned);
   Play.renderPlay(data, aq, today);
-  document.getElementById('tankCaption').textContent = cur.creatures.length ? 'さかなを タッチすると いつ きたか わかるよ' : '';
+  document.getElementById('tankCaption').textContent = shown.creatures.length ? 'さかなを タッチすると いつ きたか わかるよ' : '';
 
   document.getElementById('aqTotal').textContent = `これまでに きた いきもの ${aq.totalCreatures}ひき`;
   const next = aq.nextMilestone;
@@ -249,9 +266,13 @@ function renderAquarium(data, today) {
     const card = el('div', 'past-card');
     card.appendChild(el('div', 'past-head',
       `${m.perfect ? '👑 ' : ''}${monthLabel(m.key)}（${m.key.slice(0, 4)}）　いきもの ${m.creatures.length}ひき`));
-    const tank = el('div');
-    renderTank(tank, m, true);
-    card.appendChild(tank);
+    ['fresh', 'sea'].forEach(water => {
+      const part = inWater(m, water);
+      if (!part.creatures.length && !part.decos.length) return;
+      const tank = el('div');
+      renderTank(tank, m, water, true);
+      card.appendChild(tank);
+    });
     pastEl.appendChild(card);
   });
 
@@ -268,7 +289,14 @@ function renderAquarium(data, today) {
     ['めずらしい さかな', Aquarium.FISH.rare],
     ['とっても めずらしい さかな', Aquarium.FISH.superRare],
     ['とくべつな おきゃくさん（れんぞくで くる）', Aquarium.MILESTONES],
-  ];
+  ].map(([title, list]) => [title, list.filter(sp => Aquarium.waterOfSpecies(sp) === tankWater)]);
+  const all = groups.flatMap(([, list]) => list);
+  zukanEl.appendChild(el('div', 'zukan-water', `${WATER_LABEL[tankWater].replace('すいそう', 'さかな')} ${all.filter(sp => aq.discovered[sp.id]).length}/${all.length}`));
+  const other = tankWater === 'sea' ? 'fresh' : 'sea';
+  const swap = el('button', 'zukan-swap', `${WATER_LABEL[other].replace('すいそう', 'さかな')}を みる`);
+  swap.type = 'button';
+  swap.addEventListener('click', () => { tankWater = other; render(); });
+  zukanEl.appendChild(swap);
   groups.forEach(([title, list]) => {
     zukanEl.appendChild(el('div', 'zukan-head', title));
     const grid = el('div', 'zukan-grid');
@@ -299,10 +327,11 @@ function toggleSlot(slot) {
   const turnedOn = !data[selectedDate][slot];
   data[selectedDate][slot] = turnedOn;
   saveData(data);
-  render();
-  if (!turnedOn) return;
   const day = Aquarium.computeAquarium(data, today).days[selectedDate];
-  if (!day) return;
+  // 来た いきもの（フロスなら 水草・サンゴ）が いる すいそうに きりかえる
+  if (turnedOn && selectedDate.slice(0, 7) === today.slice(0, 7)) tankWater = Aquarium.waterOf(selectedDate);
+  render();
+  if (!turnedOn || !day) return;
   const had = new Set(before ? before.arrivals.map(c => c.slot) : []);
   Play.celebrate({
     creatures: day.arrivals.filter(c => !had.has(c.slot)),
@@ -445,6 +474,9 @@ function applyImport(mode) {
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.slot-btn').forEach(btn => {
     btn.addEventListener('click', () => toggleSlot(btn.dataset.slot));
+  });
+  document.querySelectorAll('.tank-tab').forEach(tab => {
+    tab.addEventListener('click', () => { tankWater = tab.dataset.water; render(); });
   });
   document.getElementById('prevDay').addEventListener('click', () => {
     selectedDate = Aquarium.addDays(selectedDate, -1);

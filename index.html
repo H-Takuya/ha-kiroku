@@ -114,6 +114,12 @@
       border: 4px solid #3a4148; box-shadow: inset 0 0 0 1px #ffffff55, 0 4px 0 #2a3036; font-size: 19px;
     }
     .tank.mini { height: 120px; border-width: 3px; font-size: 8.8px; }
+    #tankTabs { display: flex; gap: 0.4em; margin-bottom: 0.4em; }
+    .tank-tab { flex: 1; min-height: 44px; border: 3px solid #d5e6ee; border-radius: 14px; background: #fff; color: #7a9aa8; font-family: inherit; font-size: 0.85em; cursor: pointer; padding: 0.2em; }
+    .tank-tab[aria-pressed="true"] { border-color: #2f8fb3; background: #2f8fb3; color: #fff; }
+    .zukan-water { color: #2f6f8a; margin-top: 0.7em; }
+    .zukan-swap { width: 100%; min-height: 44px; margin-top: 0.4em; border: none; border-radius: 14px; background: #e3f4f8; color: #2f6f8a; font-family: inherit; font-size: 0.95em; cursor: pointer; }
+    .past-card .tank + .tank { margin-top: 0.4em; }
     .tank .tank-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
     .tank svg { display: block; width: 100%; height: auto; }
     .tank .creature { position: absolute; transform: translate(-50%, -50%); cursor: pointer; line-height: 0; }
@@ -274,6 +280,10 @@
     <div id="complete"></div>
     <div id="aquarium" class="aq-card">
       <div class="aq-head"><span id="tankTitle"></span><span><span id="tankCount"></span><button id="soundToggle" type="button"></button></span></div>
+      <div id="tankTabs">
+        <button class="tank-tab" type="button" data-water="fresh"></button>
+        <button class="tank-tab" type="button" data-water="sea"></button>
+      </div>
       <div id="tank" class="tank"></div>
       <div id="tankCaption"></div>
       <details id="makeover"><summary>🎨 もようがえ（おきものは 3つまで）</summary><div id="makeoverList"></div></details>
@@ -327,6 +337,7 @@
   </div>
   <div id="stage" role="dialog" aria-modal="true" aria-label="ごほうび"></div>
   <script src="species.js"></script>
+  <script src="species-sea.js"></script>
   <script src="fishart.js"></script>
   <script src="treasures.js"></script>
   <script src="aquarium.js"></script>

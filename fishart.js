@@ -58,6 +58,8 @@
         return `M${p},${CY - tb} C${p + 12},${CY - tf} ${p + 22},${CY - tf - 4} ${p + 32},${CY - tf - 6} C${p + 24},${CY - 4} ${p + 24},${CY + 4} ${p + 32},${CY + tf + 6} C${p + 22},${CY + tf + 4} ${p + 12},${CY + tf} ${p},${CY + tb} Z`;
       case 'sword':
         return `M${p},${CY - tb} L${p + 24},${CY - tf} C${p + 20},${CY - 2} ${p + 22},${CY + 2} ${p + 24},${CY + tf * 0.6} L${p},${CY + tb} Z`;
+      case 'shark':
+        return `M${p},${CY - tb} C${p + 8},${CY - 6} ${p + 16},${CY - tf} ${p + 27},${CY - tf - 4} C${p + 20},${CY - 8} ${p + 14},${CY} ${p + 18},${CY + tf * 0.55} C${p + 10},${CY + 8} ${p + 6},${CY + 5} ${p},${CY + tb} Z`;
       default: // fork
         return `M${p},${CY - tb} L${p + 26},${CY - tf} L${p + 18},${CY} L${p + 26},${CY + tf} L${p},${CY + tb} Z`;
     }
@@ -112,6 +114,23 @@
         const x = mx - 12;
         return `<path ${fill} opacity="0.9" d="M${f1(x)},${f1(t(x) + 4)} C${f1(x + 8)},${f1(CY - hT - 14)} ${f1(ped)},${f1(CY - hT - 26)} ${f1(ped + 10)},${f1(CY - hT - 30)} C${f1(ped + 4)},${f1(CY - hT - 12)} ${f1(ped + 2)},${f1(CY - hT * 0.5)} ${f1(ped)},${f1(t(ped) + 2)} Z"/>`;
       }
+      case 'spike': { // 1本だけ ながい せびれ
+        const x = mx - 8;
+        return `<path fill="#fff4d8" stroke="${a.fin}" stroke-width="1" d="M${f1(x)},${f1(t(x) + 3)} L${f1(x + 12)},${f1(t(x) - 28)} L${f1(x + 7)},${f1(t(x) + 3)} Z"/>`
+          + `<path ${fill} opacity="0.85" d="M${f1(x + 9)},${f1(t(x + 9) + 3)} L${f1(x + 14)},${f1(t(x) - 7)} L${f1(ped + 3)},${f1(t(ped) - 6)} L${f1(ped)},${f1(t(ped) + 2)} Z"/>`;
+      }
+      case 'banner': { // はたのように のびる せびれ
+        const x = mx - 8;
+        return `<path fill="#fff" stroke="#c8ccd0" stroke-width="0.8" d="M${f1(x)},${f1(t(x) + 4)} C${f1(x + 6)},${f1(t(x) - 14)} ${f1(x + 30)},${f1(t(x) - 26)} ${f1(x + 66)},${f1(t(x) - 14)} C${f1(x + 40)},${f1(t(x) - 17)} ${f1(x + 22)},${f1(t(x) - 8)} ${f1(x + 14)},${f1(t(x + 14) + 4)} Z"/>`
+          + `<path ${fill} opacity="0.9" d="M${f1(x + 12)},${f1(t(x + 12) + 4)} L${f1(x + 18)},${f1(t(x + 18) - 5)} L${f1(ped + 2)},${f1(t(ped) - 8)} L${f1(ped)},${f1(t(ped) + 2)} Z"/>`;
+      }
+      case 'shark': {
+        const x = mx - 2;
+        const y = t(x) + 3;
+        return `<path ${fill} d="M${f1(x)},${f1(y)} C${f1(x + 6)},${f1(y - 10)} ${f1(x + 12)},${f1(y - 19)} ${f1(x + 19)},${f1(y - 21)} C${f1(x + 15)},${f1(y - 10)} ${f1(x + 17)},${f1(y - 4)} ${f1(x + 20)},${f1(y + 1)} Z"/>`
+          + `<path fill="#1a1a1a" d="M${f1(x + 11)},${f1(y - 16)} C${f1(x + 14)},${f1(y - 19)} ${f1(x + 16)},${f1(y - 20.5)} ${f1(x + 19)},${f1(y - 21)} C${f1(x + 17)},${f1(y - 16)} ${f1(x + 16)},${f1(y - 14)} ${f1(x + 15.8)},${f1(y - 12)} Z"/>`
+          + `<path ${fill} d="M${f1(ped - 14)},${f1(t(ped - 14) + 2)} l7,-7 l1,8 Z"/>`;
+      }
       case 'rear': {
         const x = ped - 26;
         return `<path ${fill} opacity="0.9" d="M${f1(x)},${f1(t(x) + 3)} L${f1(x + 4)},${f1(t(x) - 6)} L${f1(ped + 2)},${f1(t(ped) - 6)} L${f1(ped)},${f1(t(ped) + 2)} Z"/>`;
@@ -146,6 +165,9 @@
         const x = mx - 8;
         return `<path ${fill} opacity="0.9" d="M${f1(x)},${f1(b(x) - 4)} C${f1(x + 8)},${f1(CY + hB + 14)} ${f1(ped)},${f1(CY + hB + 24)} ${f1(ped + 10)},${f1(CY + hB + 28)} C${f1(ped + 4)},${f1(CY + hB + 10)} ${f1(ped + 2)},${f1(CY + hB * 0.5)} ${f1(ped)},${f1(b(ped) - 2)} Z"/>`;
       }
+      case 'shark': // むなびれと しりびれ
+        return `<path ${fill} d="M${mx - 10},${CY + 6} L${mx + 8},${CY + 28} L${mx + 5},${CY + 6} Z"/><path fill="#1a1a1a" d="M${mx + 3},${CY + 22} L${mx + 8},${CY + 28} L${mx + 7.2},${CY + 22} Z"/>`
+          + `<path ${fill} d="M${ped - 16},${f1(b(ped - 16) - 2)} l8,8 l0,-9 Z"/>`;
       case 'rear': {
         const x = ped - 24;
         return `<path ${fill} opacity="0.9" d="M${f1(x)},${f1(b(x) - 3)} L${f1(x + 4)},${f1(b(x) + 6)} L${f1(ped + 2)},${f1(b(ped) + 6)} L${f1(ped)},${f1(b(ped) - 2)} Z"/>`;
@@ -195,7 +217,7 @@
           const y = CY + p.y0 + i * p.dy;
           let d = `M${p.x0},${f1(y)}`;
           for (let x = p.x0; x < p.x1; x += 8) d += ` q4,${i % 2 ? -3 : 3} 8,0`;
-          out += `<path d="${d}" stroke="${p.color}" stroke-width="1.1" fill="none"/>`;
+          out += `<path d="${d}" stroke="${p.color}" stroke-width="${p.w || 1.1}" fill="none"/>`;
         }
         return out;
       }
@@ -337,7 +359,7 @@
     // あたま（左）→ からだ（右に まがる）→ しっぽ
     const segs = [[56, 47, 8, 8], [66, 48, 7, 7.5], [75, 50, 6.5, 7], [83, 53, 6, 6.2], [90, 57, 5.2, 5.4], [95, 62, 4.4, 4.6]];
     let s = '';
-    s += `<path d="M30,44 C10,30 -2,26 -6,24 M30,46 C14,40 2,42 -6,46" stroke="${a.bands || '#8a9a96'}" stroke-width="1" fill="none" opacity="0.8"/>`;
+    s += `<path d="M30,44 C10,30 -2,26 -6,24 M30,46 C14,40 2,42 -6,46" stroke="${a.antenna || a.bands || '#8a9a96'}" stroke-width="1" fill="none" opacity="0.8"/>`;
     s += [40, 48, 56, 64, 72].map(x => `<path d="M${x},${55} l-3,10" stroke="${a.bands || '#8a9a96'}" stroke-width="1.1" opacity="0.7"/>`).join('');
     s += `<path d="M97,64 L108,70 L104,62 L110,58 Z" fill="${a.base}" opacity="${op}"/>`;
     segs.slice().reverse().forEach(([x, y, rx, ry], i) => {
@@ -389,7 +411,39 @@
       + `</svg>`;
   }
 
+  function drawLionfish(sp, uid) {
+    const { base, stripe } = sp.art;
+    const id = `${sp.id}-${uid}`;
+    const body = 'M8,54 C14,38 34,34 54,38 C74,40 86,44 94,47 L94,55 C80,62 60,68 40,67 C24,67 12,62 8,54 Z';
+    const ray = (x0, y0, x1, y1, w) => `<path d="M${x0},${y0} L${x1},${y1}" stroke="${base}" stroke-width="${w}" stroke-linecap="round"/><path d="M${x0},${y0} L${x1},${y1}" stroke="${stripe}" stroke-width="${w}" stroke-dasharray="3.5 4"/>`;
+    const dorsal = [[26, 38, 18, 8], [32, 37, 27, 4], [38, 37, 36, 2], [44, 37, 45, 3], [50, 38, 54, 6], [56, 39, 63, 10], [62, 40, 71, 16]].map(r => ray(...r, 3.4)).join('');
+    const pec = [[38, 58, 30, 94], [40, 58, 41, 98], [42, 58, 52, 98], [44, 57, 63, 95], [46, 56, 73, 89], [47, 55, 80, 81]].map(r => ray(...r, 4)).join('');
+    const bands = [16, 23, 31, 39, 47, 55, 63, 71, 79, 87].map((x, i) => `<path d="M${x},30 q${i % 2 ? 4 : -3},20 1,42" stroke="${stripe}" stroke-width="${i % 2 ? 2 : 4}" fill="none"/>`).join('');
+    return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><clipPath id="b-${id}"><path d="${body}"/></clipPath></defs>`
+      + dorsal
+      + `<path d="M92,51 C104,36 116,36 122,40 C120,48 120,54 122,62 C114,66 104,64 92,51 Z" fill="${base}" opacity="0.9"/><path d="M106,42 q-3,9 0,19 M114,39 q-3,12 0,24" stroke="${stripe}" stroke-width="1.8" stroke-dasharray="2.5 2.5" fill="none"/>`
+      + `<path d="M74,42 L88,26 L92,47 Z M72,62 L84,78 L90,56 Z" fill="${base}" opacity="0.85"/>`
+      + `<path d="${body}" fill="${base}"/><g clip-path="url(#b-${id})">${bands}</g><path d="${body}" fill="none" stroke="#000" stroke-opacity="0.2"/>`
+      + pec
+      + `<path d="M17,43 l-3,-9" stroke="${stripe}" stroke-width="2"/><circle cx="20" cy="48" r="4" fill="#f4f1e6"/><circle cx="19.6" cy="48" r="2.5" fill="#111"/><circle cx="18.8" cy="47" r="0.9" fill="#fff"/></svg>`;
+  }
+
+  function drawSeahorse(sp) {
+    const { base, dark } = sp.art;
+    const rings = [[53, 40, 73, 38], [53, 46, 76, 45], [53, 52, 76, 53], [55, 58, 74, 61], [58, 65, 73, 68]].map(([a, b, c, d]) => `<path d="M${a},${b} L${c},${d}" stroke="${dark}" stroke-width="1.6"/>`).join('');
+    return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`
+      + `<path d="M74,42 C88,40 90,54 77,58 Z" fill="${dark}" opacity="0.75"/>`
+      + `<path d="M66,64 C68,78 60,82 55,87 C50,94 62,99 66,93 C68,89 62,87 61,90" stroke="${base}" stroke-width="6" fill="none" stroke-linecap="round"/>`
+      + `<path d="M54,30 C50,40 48,52 56,64 C60,72 70,72 73,64 C80,50 78,38 70,28 Z" fill="${base}"/>${rings}`
+      + `<path d="M36,21 L54,17 L56,27 L37,26 Z" fill="${base}"/><circle cx="36" cy="23.5" r="3" fill="${dark}"/>`
+      + `<path d="M60,9 l-3,-6 5,3 3,-6 2,6 6,-2 -4,7 Z" fill="${dark}"/><circle cx="62" cy="20" r="12" fill="${base}"/>`
+      + `<path d="M72,14 l7,-2 -4,6 6,2 -7,3 4,5 -7,-1 Z" fill="${dark}"/>`
+      + `<circle cx="58" cy="18" r="3.8" fill="#fff"/><circle cx="57.4" cy="18" r="2.4" fill="#111"/><circle cx="56.6" cy="17" r="0.8" fill="#fff"/><path d="M66,26 q4,2 6,7" stroke="${dark}" stroke-width="1.6" fill="none"/></svg>`;
+  }
+
   function drawFish(sp, uid = '0') {
+    if (sp.kind === 'lionfish') return drawLionfish(sp, uid);
+    if (sp.kind === 'seahorse') return drawSeahorse(sp);
     if (sp.kind === 'shrimp') return drawShrimp(sp);
     if (sp.kind === 'snail') return drawSnail(sp);
     if (sp.kind === 'disc') return drawDiscus(sp, uid);
@@ -461,6 +515,51 @@
         for (let i = 0; i < 14; i++) s += `<circle cx="${f1(12 + r() * 38)}" cy="${f1(60 + r() * 18)}" r="${f1(0.8 + r() * 1.4)}" fill="#1e1816"/>`;
         break;
       }
+      // ---- うみ：サンゴ・岩 ----
+      case 'acropora':
+        s = '<ellipse cx="30" cy="77" rx="16" ry="5" fill="#6a5a6a"/>' + [[-52, 28], [-34, 40], [-16, 46], [2, 50], [20, 45], [38, 38], [54, 27]].map(([a, l], i) => {
+          const col = i % 2 ? '#7a6ae0' : '#9484f0';
+          return `<g transform="translate(30,76) rotate(${a})"><path d="M0,0 V-${l} M0,-${l * 0.5} l-6,-9 M0,-${l * 0.65} l6,-8" stroke="${col}" stroke-width="5" stroke-linecap="round" fill="none"/><circle cy="-${l}" r="2.6" fill="#e6deff"/></g>`;
+        }).join('');
+        break;
+      case 'brain':
+        s = '<path d="M4,80 C2,44 58,44 56,80 Z" fill="#4faa6a"/><path d="M9,74 q4,-10 9,-3 t9,-4 t9,4 t9,-3 t7,4 M11,64 q5,-9 10,-3 t9,-3 t9,3 t9,1 M18,57 q5,-6 10,-1 t10,-1" stroke="#a8f0a0" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+        break;
+      case 'toadstool': {
+        s = '<path d="M22,80 L25,54 H36 L39,80 Z" fill="#c8a878"/><path d="M6,54 C8,40 52,40 54,54 C50,62 10,62 6,54 Z" fill="#d8bc88"/>';
+        for (let i = 0; i < 13; i++) s += `<path d="M${9 + i * 3.5},${f1(48 - Math.sin((i / 12) * Math.PI) * 4)} l${f1((i - 6) * 0.5)},-8" stroke="#f6e6b8" stroke-width="2" stroke-linecap="round"/>`;
+        break;
+      }
+      case 'anemone': {
+        s = '<path d="M16,80 L19,62 H41 L44,80 Z" fill="#b8508a"/>';
+        for (let i = 0; i < 15; i++) {
+          const x = 14 + i * 2.3;
+          const dx = (i - 7) * 2.6;
+          const h = 28 - Math.abs(i - 7) * 1.3;
+          s += `<path d="M${f1(x)},66 q${f1(dx * 0.2 + (i % 2 ? 4 : -4))},-${f1(h / 2)} ${f1(dx)},-${f1(h)}" stroke="${i % 2 ? '#f0c8a0' : '#e8b088'}" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="${f1(x + dx)}" cy="${f1(66 - h)}" r="2.5" fill="#e070b0"/>`;
+        }
+        break;
+      }
+      case 'seafan':
+        s = '<path d="M30,80 V56" stroke="#a02a50" stroke-width="4"/>' + [-60, -40, -20, 0, 20, 40, 60].map(a => `<path transform="translate(30,62) rotate(${a})" d="M0,0 V-${52 - Math.abs(a) * 0.3} M0,-16 l-6,-9 M0,-16 l6,-9 M0,-30 l-7,-9 M0,-30 l7,-9" stroke="#e0507a" stroke-width="2" fill="none"/>`).join('')
+          + '<path d="M14,52 Q30,38 46,52 M8,38 Q30,18 52,38" stroke="#e0507a" stroke-width="1.6" fill="none"/>';
+        break;
+      case 'starpolyp': {
+        s = '<path d="M4,80 C6,68 54,68 56,80 Z" fill="#7a3a8a"/>';
+        const r = seeded(17);
+        for (let i = 0; i < 26; i++) {
+          const x = f1(7 + r() * 46);
+          const y = f1(66 + r() * 11);
+          s += `<path d="M${x},${y} m-3,0 h6 m-3,-3 v6 m-2,-5 l4,4 m0,-4 l-4,4" stroke="#6af08a" stroke-width="1"/><circle cx="${x}" cy="${y}" r="1" fill="#f6ffb0"/>`;
+        }
+        break;
+      }
+      case 'liverock': {
+        s = '<path d="M4,80 C2,66 10,58 18,60 C22,48 40,48 44,58 C54,58 58,68 56,80 Z" fill="#8a7486"/><circle cx="22" cy="70" r="5" fill="#4a3a4c"/><circle cx="41" cy="66" r="3.5" fill="#4a3a4c"/>';
+        const r = seeded(23);
+        for (let i = 0; i < 12; i++) s += `<circle cx="${f1(10 + r() * 40)}" cy="${f1(62 + r() * 16)}" r="${f1(1.2 + r() * 2)}" fill="${['#d86a9a', '#b85ac0', '#8ac070'][i % 3]}"/>`;
+        break;
+      }
       default:
         break;
     }
@@ -468,7 +567,24 @@
   }
 
   // ---- すいそうの背景（ながれぎ・いし・うしろの水草・すな） ----
-  function drawTankBackground(uid = '0') {
+  function drawSeaBackground(uid) {
+    const r = seeded(31);
+    let grains = '';
+    for (let i = 0; i < 50; i++) grains += `<circle cx="${f1(r() * 400)}" cy="${f1(236 + r() * 22)}" r="${f1(0.8 + r() * 1.4)}" fill="${i % 4 ? '#fffdf4' : '#d8c8b8'}"/>`;
+    let algae = '';
+    for (let i = 0; i < 34; i++) algae += `<circle cx="${f1(i % 2 ? 10 + r() * 105 : 270 + r() * 120)}" cy="${f1(190 + r() * 44)}" r="${f1(2 + r() * 4)}" fill="${['#c8689a', '#8a5ab0', '#5aa080'][i % 3]}" opacity="0.7"/>`;
+    return `<svg class="tank-bg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`
+      + `<defs><linearGradient id="water-${uid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5cc8ff"/><stop offset="0.5" stop-color="#1c78d8"/><stop offset="1" stop-color="#0c3a8a"/></linearGradient>`
+      + `<linearGradient id="ray-${uid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`
+      + `<rect width="400" height="260" fill="url(#water-${uid})"/>`
+      + `<polygon points="40,0 90,0 170,240 80,240" fill="url(#ray-${uid})"/><polygon points="180,0 210,0 262,240 206,240" fill="url(#ray-${uid})"/><polygon points="290,0 330,0 390,240 320,240" fill="url(#ray-${uid})"/>`
+      + `<path d="M0,240 V150 C16,130 40,150 50,170 C74,160 84,186 98,192 C122,198 124,226 130,240 Z M256,240 C258,212 278,206 290,196 C296,160 324,166 334,150 C352,124 384,130 400,118 V240 Z" fill="#1a4a92" opacity="0.6"/>`
+      + `<path d="M0,240 V196 C14,184 34,186 46,200 C62,190 84,200 88,214 C104,212 116,226 118,240 Z M262,240 C264,222 282,214 298,216 C304,196 330,190 344,200 C360,184 386,184 400,192 V240 Z" fill="#6c5c7c"/>${algae}`
+      + `<path d="M0,234 C80,228 160,238 240,232 C320,226 360,234 400,230 V260 H0 Z" fill="#f0e6d2"/>${grains}<rect width="400" height="3" fill="#fff" opacity="0.5"/></svg>`;
+  }
+
+  function drawTankBackground(uid = '0', water = 'fresh') {
+    if (water === 'sea') return drawSeaBackground(uid);
     const r = seeded(21);
     let backPlants = '';
     for (let i = 0; i < 9; i++) {
