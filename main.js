@@ -160,12 +160,15 @@ function plantSvg(id) {
 const ZONE_LABEL = { top: 'みずの うえの ほう', mid: 'まんなか', bottom: 'そこの ほう' };
 
 // すいそうを 1つ えがく。mini は「これまでの すいそう」用の小さい版（うごかない・タップできない）
-function renderTank(container, month, mini) {
-  container.className = 'tank' + (mini ? ' mini' : '');
+function renderTank(container, month, mini, owned = []) {
+  container.classList.add('tank');
+  container.classList.toggle('mini', mini);
+  container.classList.toggle('crowded', month.creatures.length > 24);
   let html = FishArt.drawTankBackground(String(++svgUid));
   if (!mini) {
     for (let i = 0; i < 6; i++) html += `<span class="bubble" style="left:${10 + i * 16}%;animation-delay:${-i * 1.3}s"></span>`;
   }
+  if (!mini) html += Play.decorHtml(owned);
   // 水草は 大きいものを うしろに
   month.decos.slice().sort((x, y) => y.size - x.size).forEach(d => {
     html += `<span class="deco" style="left:${d.x}%;width:${d.size}em">${plantSvg(d.id)}</span>`;
@@ -173,7 +176,7 @@ function renderTank(container, month, mini) {
   month.creatures.forEach((c, i) => {
     const sp = Aquarium.byId[c.id];
     const swim = mini ? '' : `--range:${c.place.range}px;animation-duration:${c.place.swim}s;animation-delay:${c.place.delay}s`;
-    html += `<span class="creature" data-i="${i}" style="left:${c.place.x}%;top:${c.place.y}%;width:${sp.size}em">`
+    html += `<span class="creature${c.shiny ? ' shiny' : ''}" data-i="${i}" style="left:${c.place.x}%;top:${c.place.y}%;width:${(sp.size * c.stage.scale).toFixed(2)}em">`
       + `<span class="swim" style="${swim}">${fishSvg(c.id)}</span></span>`;
   });
   if (!month.creatures.length && !month.decos.length && !mini) {
@@ -184,16 +187,17 @@ function renderTank(container, month, mini) {
     container.querySelectorAll('.creature').forEach(node => {
       node.addEventListener('click', () => {
         const c = month.creatures[Number(node.dataset.i)];
-        document.getElementById('tankCaption').textContent = `${c.name}（${shortDateLabel(c.date)}に きたよ）`;
+        document.getElementById('tankCaption').textContent = `${c.shiny ? '✨きんぴかの ' : ''}${c.name}・${c.stage.name}（${shortDateLabel(c.date)}に きたよ）`;
       });
     });
   }
 }
 
-function showSpeciesDetail(sp, firstDate) {
+function showSpeciesDetail(sp, firstDate, aq) {
+  const stage = Aquarium.stageOf(aq.counts[sp.id]);
   const box = document.getElementById('zukanDetail');
   box.innerHTML = '';
-  const art = el('div', 'detail-art');
+  const art = el('div', 'detail-art' + (aq.shiny[sp.id] ? ' shiny' : ''));
   art.style.width = `${Math.min(sp.size, 3.2) * 4}em`;
   art.innerHTML = fishSvg(sp.id);
   box.appendChild(art);
@@ -201,6 +205,8 @@ function showSpeciesDetail(sp, firstDate) {
   box.appendChild(el('div', 'detail-sci', sp.sci));
   const dl = el('dl');
   [['ふるさと', sp.home], ['おおきさ', `やく ${sp.cm}センチ`], ['およぐ ところ', ZONE_LABEL[sp.zone]],
+    ['きた かず', `${aq.counts[sp.id]}ひき`],
+    ['そだち', stage.name + (stage.remaining ? `（あと ${stage.remaining}ひきで そだつ）` : ' 👑')],
     ['はじめて きた日', shortDateLabel(firstDate)]].forEach(([k, v]) => {
     dl.appendChild(el('dt', null, k));
     dl.appendChild(el('dd', null, v));
@@ -216,7 +222,8 @@ function renderAquarium(data, today) {
 
   document.getElementById('tankTitle').textContent = `🐠 ${monthLabel(cur.key)}の すいそう`;
   document.getElementById('tankCount').textContent = `いきもの ${cur.creatures.length}ひき`;
-  renderTank(document.getElementById('tank'), cur, false);
+  renderTank(document.getElementById('tank'), cur, false, Aquarium.computeTreasure(data, today).owned);
+  Play.renderPlay(data, aq, today);
   document.getElementById('tankCaption').textContent = cur.creatures.length ? 'さかなを タッチすると いつ きたか わかるよ' : '';
 
   document.getElementById('aqTotal').textContent = `これまでに きた いきもの ${aq.totalCreatures}ひき`;
@@ -237,7 +244,8 @@ function renderAquarium(data, today) {
   const pastEl = document.getElementById('pastTanks');
   pastEl.innerHTML = '';
   document.getElementById('pastSection').style.display = aq.pastMonths.length ? '' : 'none';
-  aq.pastMonths.forEach(m => {
+  // 月がふえると 重くなるので、ひらいているときだけ かく
+  if (document.getElementById('pastSection').open) aq.pastMonths.forEach(m => {
     const card = el('div', 'past-card');
     card.appendChild(el('div', 'past-head',
       `${m.perfect ? '👑 ' : ''}${monthLabel(m.key)}（${m.key.slice(0, 4)}）　いきもの ${m.creatures.length}ひき`));
@@ -252,6 +260,9 @@ function renderAquarium(data, today) {
   const zukanEl = document.getElementById('zukanList');
   zukanEl.innerHTML = '';
   document.getElementById('zukanDetail').style.display = 'none';
+  const shinyCount = Object.keys(aq.shiny).length;
+  document.getElementById('zukanShiny').textContent = shinyCount ? `✨${shinyCount}` : '';
+  if (!document.getElementById('zukan').open) return;
   const groups = [
     ['よく くる さかな', Aquarium.FISH.common],
     ['めずらしい さかな', Aquarium.FISH.rare],
@@ -264,50 +275,42 @@ function renderAquarium(data, today) {
     list.forEach(sp => {
       const first = aq.discovered[sp.id];
       const cell = el(first ? 'button' : 'div', 'zukan-cell' + (first ? ' owned' : ''));
-      const art = el('span', 'zukan-art');
-      if (first) art.innerHTML = fishSvg(sp.id);
-      else art.textContent = '？';
+      const art = el('span', 'zukan-art' + (aq.shiny[sp.id] ? ' shiny' : ''));
+      art.innerHTML = fishSvg(sp.id); // まだ来ていない種類は CSSで かげだけ見せる
       cell.appendChild(art);
       cell.appendChild(el('span', 'zukan-name', first ? sp.name : (sp.streak ? `${sp.streak}にち れんぞくで…` : '？？？')));
-      if (first) cell.addEventListener('click', () => showSpeciesDetail(sp, first));
+      if (first) {
+        const { level } = Aquarium.stageOf(aq.counts[sp.id]);
+        cell.appendChild(el('span', 'zukan-stars', '★'.repeat(level) + '☆'.repeat(Aquarium.STAGES.length - level)));
+      }
+      if (first) cell.addEventListener('click', () => showSpeciesDetail(sp, first, aq));
       grid.appendChild(cell);
     });
     zukanEl.appendChild(grid);
   });
 }
 
-// 記録をつけたときに、その日に来た いきもの・ふえた かざりを ポップアップで見せる
-let popupTimer = null;
-function showArrivalPopup(day) {
-  const popup = document.getElementById('arrivalPopup');
-  popup.innerHTML = '';
-  if (day.arrivals.length) {
-    const row = el('div', 'popup-art');
-    day.arrivals.forEach(c => {
-      const art = el('span');
-      art.style.width = `${Math.min(Aquarium.byId[c.id].size, 3) * 1.6}em`;
-      art.innerHTML = fishSvg(c.id);
-      row.appendChild(art);
-    });
-    popup.appendChild(row);
-  }
-  day.lines.forEach(text => popup.appendChild(el('p', null, text)));
-  popup.classList.add('open');
-  clearTimeout(popupTimer);
-  popupTimer = setTimeout(() => popup.classList.remove('open'), 6000);
-}
-
+// 記録をつけたら、その記録で あたらしく来た いきものを たまごから 出す
 function toggleSlot(slot) {
   const data = loadData();
+  const today = todayStr(0);
+  const before = Aquarium.computeAquarium(data, today).days[selectedDate];
   if (!data[selectedDate]) data[selectedDate] = {};
   const turnedOn = !data[selectedDate][slot];
   data[selectedDate][slot] = turnedOn;
   saveData(data);
   render();
-  if (turnedOn) {
-    const day = Aquarium.computeAquarium(data, todayStr(0)).days[selectedDate];
-    if (day) showArrivalPopup(day);
-  }
+  if (!turnedOn) return;
+  const day = Aquarium.computeAquarium(data, today).days[selectedDate];
+  if (!day) return;
+  const had = new Set(before ? before.arrivals.map(c => c.slot) : []);
+  Play.celebrate({
+    creatures: day.arrivals.filter(c => !had.has(c.slot)),
+    plant: slot === 'floss' ? day.plant : null,
+    isToday: selectedDate === today,
+    brushed: !!data[selectedDate].brush,
+    treasure: Aquarium.computeTreasure(data, today),
+  });
 }
 
 function saveMemo(text) {
@@ -327,11 +330,12 @@ function csvEscape(value) {
 function exportCsv() {
   const data = loadData();
   const dates = Object.keys(data).sort();
-  const rows = [['日付', 'はみがき', 'フロス', 'メモ']];
+  const rows = [['日付', 'はみがき', 'フロス', 'メモ', 'たからもの']];
   dates.forEach(dateStr => {
     const day = data[dateStr];
-    if (!hasAnyRecord(day)) return;
-    rows.push([dateStr, day.brush ? '○' : '', day.floss ? '○' : '', day.memo || '']);
+    const picks = day.picks || [];
+    if (!hasAnyRecord(day) && !picks.length) return;
+    rows.push([dateStr, day.brush ? '○' : '', day.floss ? '○' : '', day.memo || '', picks.join('+')]);
   });
   const csv = rows.map(row => row.map(csvEscape).join(',')).join('\r\n');
   const BOM = String.fromCharCode(0xFEFF);
@@ -398,6 +402,8 @@ function csvToRecords(rows) {
       floss: isDoneMark(row[2]),
       memo: (row[3] || '').slice(0, MEMO_MAX_LENGTH),
     };
+    const picks = (row[4] || '').split('+').map(v => v.trim()).filter(Boolean);
+    if (picks.length) records[dateStr].picks = picks;
   }
   return { records, skipped };
 }
@@ -424,7 +430,10 @@ function applyImport(mode) {
   } else {
     data = loadData();
     Object.keys(pendingImportRecords).forEach(dateStr => {
+      // たからものの列がない 古いCSVで 上書きしても、もらった たからものは のこす
+      const picks = [...new Set([...((data[dateStr] || {}).picks || []), ...(pendingImportRecords[dateStr].picks || [])])];
       data[dateStr] = pendingImportRecords[dateStr];
+      if (picks.length) data[dateStr].picks = picks;
     });
   }
   saveData(data);
@@ -451,7 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
     selectedDate = todayStr(0);
     render();
   });
-  document.getElementById('arrivalPopup').addEventListener('click', e => e.currentTarget.classList.remove('open'));
+  ['zukan', 'pastSection'].forEach(id => document.getElementById(id).addEventListener('toggle', e => { if (e.target.open) render(); }));
   // 開きっぱなしで日付が変わった場合、「今日」を見ていたなら新しい今日に追従する
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
